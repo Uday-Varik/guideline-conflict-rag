@@ -13,3 +13,4 @@ data/processed/*
 chroma_db/
 *.db
 .ipynb_checkpoints/
+PRD.md
