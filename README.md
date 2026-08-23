@@ -71,4 +71,11 @@ cp .env.example .env            # add your LLM API key
 
 ## Status
 
-🚧 Week 1 — scaffold complete, synthetic data generation not yet started.
+🚧 Week 1 — synthetic corpus (142 docs) and question set (77 questions) generated.
+Next: crude end-to-end dense-retrieval pipeline (chunk → embed → Chroma → LLM answer).
+
+Regenerate locally with:
+```bash
+python data/scripts/generate_corpus.py
+python data/scripts/generate_questions.py
+```
