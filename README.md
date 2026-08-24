@@ -71,11 +71,28 @@ cp .env.example .env            # add your LLM API key
 
 ## Status
 
-🚧 Week 1 — synthetic corpus (142 docs) and question set (77 questions) generated.
-Next: crude end-to-end dense-retrieval pipeline (chunk → embed → Chroma → LLM answer).
+🚧 Week 1 — corpus, question set, and dense retrieval pipeline are built and verified.
+Generation (LLM answer step) is implemented but untested — needs `ANTHROPIC_API_KEY` in
+`.env` to actually call the model.
 
-Regenerate locally with:
+Verified: `python -m src.try_retrieval` confirms retrieval behaves as designed — factual
+questions hit the exact expected doc; superseded questions rank the current doc first but the
+stale version is nearly tied right behind it (as expected — dense retrieval alone can't tell
+current from superseded, which is why the generation prompt has to use the `superseded_by`
+metadata); unanswerable questions have no close match; conflict questions retrieve multiple
+different investors for the same query.
+
+Setup:
 ```bash
-python data/scripts/generate_corpus.py
-python data/scripts/generate_questions.py
+python -m venv .venv
+.venv/Scripts/activate  # or .venv\Scripts\activate on Windows cmd/PowerShell
+pip install -r requirements.txt
+
+python data/scripts/generate_corpus.py     # writes data/raw/corpus/, corpus_index.jsonl
+python data/scripts/generate_questions.py  # writes data/raw/questions.jsonl
+python -m src.build_index                  # embeds corpus into chroma_db/ (local, gitignored)
+python -m src.try_retrieval                # retrieval-only smoke test, no API key needed
+
+# requires ANTHROPIC_API_KEY in .env:
+uvicorn api.main:app --reload
 ```
