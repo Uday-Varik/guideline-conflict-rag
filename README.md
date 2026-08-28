@@ -99,4 +99,5 @@ need `ANTHROPIC_API_KEY`, which no environment has had access to yet.
 Verified: `python -m src.try_retrieval` and `python -m src.eval.retrieval_eval` confirm
 retrieval behaves as designed (see case_study.md for the full numbers) — most notably, dense
 retrieval alone gets the current-vs-stale doc right only 11% of the time (worse than chance),
-and reranking is what actually fixes it (77.8%). 9 unit tests pass (`pytest tests/`).
+and reranking is what actually fixes it (77.8%). 9 unit tests pass (`pytest tests/`). Docker
+image builds clean and `/health` responds `200 {"status":"ok"}` from a real container run.
