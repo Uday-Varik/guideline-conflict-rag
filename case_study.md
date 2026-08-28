@@ -19,8 +19,32 @@ _TODO — hybrid retrieval (BM25+dense fusion) and RAGAS; document what was adap
 _TODO_
 
 ## 6. Results
-_TODO — RAGAS scores (faithfulness, relevance, context precision/recall), before/after
-hybrid+rerank, latency numbers_
+
+**Retrieval ablation** (`src/eval/retrieval_eval.py`, no LLM required — measures whether the
+expected source doc(s) appear in top-5, using ground truth from the question set):
+
+| category | n | dense | hybrid | +rerank |
+|---|---|---|---|---|
+| factual | 29 | 1.000 | 1.000 | 1.000 |
+| superseded | 27 | 1.000 | 1.000 | 1.000 |
+| conflict | 12 | 0.506 | 0.547 | 0.592 |
+
+Unanswerable questions: avg top-1 dense distance 0.472, vs. 0.21-0.35 for genuine matches —
+clear separation, a usable confidence signal.
+
+Honest caveat: factual/superseded are saturated at top-5 — with only ~2 candidate docs per
+investor/topic, top-5 almost always contains the right one regardless of retrieval method, so
+this particular comparison isn't discriminating for those categories. **Conflict is the real
+signal**: hybrid+rerank measurably beats dense-only at retrieving multiple different investors'
+docs for an ambiguous question (0.592 vs 0.506, +17% relative) — the capability this project is
+actually meant to demonstrate. Still TODO: a stricter rank-1 metric for the superseded
+category specifically (does the #1 hit land on the *current* doc, not the stale one) — hit@5 is
+the wrong question there, since a manual spot check earlier showed dense retrieval ranks
+current and stale versions of the same doc at nearly identical distance.
+
+**RAGAS scores (faithfulness, relevance, context precision/recall):** not yet run — blocked on
+`ANTHROPIC_API_KEY`, which no environment has had access to so far. `src/eval/ragas_eval.py`
+is written but untested.
 
 ## 7. Skills demonstrated
 _TODO_

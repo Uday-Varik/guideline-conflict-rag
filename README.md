@@ -71,9 +71,11 @@ cp .env.example .env            # add your LLM API key
 
 ## Status
 
-🚧 Week 1 — corpus, question set, and dense retrieval pipeline are built and verified.
-Generation (LLM answer step) is implemented but untested — needs `ANTHROPIC_API_KEY` in
-`.env` to actually call the model.
+🚧 Week 2 — hybrid retrieval (BM25 + dense + reciprocal rank fusion + cross-encoder rerank)
+is built and benchmarked against the Week 1 dense-only baseline (`src/eval/retrieval_eval.py`,
+no LLM needed — see case_study.md for numbers). RAGAS harness (`src/eval/ragas_eval.py`) is
+written but untested. Generation (LLM answer step) is implemented but also untested — both
+need `ANTHROPIC_API_KEY`, which no environment has had access to yet.
 
 Verified: `python -m src.try_retrieval` confirms retrieval behaves as designed — factual
 questions hit the exact expected doc; superseded questions rank the current doc first but the
