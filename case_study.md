@@ -29,18 +29,32 @@ expected source doc(s) appear in top-5, using ground truth from the question set
 | superseded | 27 | 1.000 | 1.000 | 1.000 |
 | conflict | 12 | 0.506 | 0.547 | 0.592 |
 
+**Superseded rank-1 accuracy** (does the #1 hit land on the CURRENT doc, not the stale one?
+— the metric that actually matters for staleness, since hit@5 above is saturated: n=27):
+
+| method | rank-1 accuracy |
+|---|---|
+| dense | 0.111 |
+| hybrid (no rerank) | 0.074 |
+| hybrid + rerank | 0.778 |
+
 Unanswerable questions: avg top-1 dense distance 0.472, vs. 0.21-0.35 for genuine matches —
 clear separation, a usable confidence signal.
 
-Honest caveat: factual/superseded are saturated at top-5 — with only ~2 candidate docs per
-investor/topic, top-5 almost always contains the right one regardless of retrieval method, so
-this particular comparison isn't discriminating for those categories. **Conflict is the real
-signal**: hybrid+rerank measurably beats dense-only at retrieving multiple different investors'
-docs for an ambiguous question (0.592 vs 0.506, +17% relative) — the capability this project is
-actually meant to demonstrate. Still TODO: a stricter rank-1 metric for the superseded
-category specifically (does the #1 hit land on the *current* doc, not the stale one) — hit@5 is
-the wrong question there, since a manual spot check earlier showed dense retrieval ranks
-current and stale versions of the same doc at nearly identical distance.
+Two honest findings worth calling out:
+
+1. **Factual/superseded hit@5 is saturated** — with only ~2 candidate docs per investor/topic,
+   top-5 almost always contains the right one regardless of method, so that comparison isn't
+   discriminating for those categories.
+2. **The rank-1 result is the most interesting number in the project.** Dense retrieval alone
+   gets the current-vs-stale doc right only 11% of the time — *worse than chance* on a
+   binary-ish choice — and naively fusing in BM25 makes it slightly worse still (7.4%), because
+   BM25 has no more notion of "current" than dense embeddings do; both just match on topical
+   similarity, which is nearly identical between a doc and its superseded predecessor.
+   Reranking is what actually solves it, jumping to 77.8%. This means hybrid fusion and
+   reranking are not interchangeable "add more retrieval tricks" upgrades — they solve
+   different problems, and skipping reranking here would have shipped a system confidently
+   wrong about which policy version is current most of the time.
 
 **RAGAS scores (faithfulness, relevance, context precision/recall):** not yet run — blocked on
 `ANTHROPIC_API_KEY`, which no environment has had access to so far. `src/eval/ragas_eval.py`
