@@ -9,6 +9,7 @@ sentence-transformers
 rank-bm25
 
 anthropic
+langchain-anthropic
 ragas
 
 pandas
