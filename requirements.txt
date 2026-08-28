@@ -1,6 +1,5 @@
 fastapi
 uvicorn[standard]
-streamlit
 pydantic
 python-dotenv
 
@@ -9,11 +8,3 @@ sentence-transformers
 rank-bm25
 
 anthropic
-langchain-anthropic
-ragas
-
-pandas
-numpy
-
-pytest
-httpx

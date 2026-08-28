@@ -1,0 +1,14 @@
+# Local development / offline eval only — NOT installed in the deployed
+# container (see Dockerfile, which installs requirements.txt alone).
+-r requirements.txt
+
+streamlit
+
+langchain-anthropic
+ragas
+
+pandas
+numpy
+
+pytest
+httpx

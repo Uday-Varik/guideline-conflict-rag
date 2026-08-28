@@ -57,8 +57,27 @@ See the parent [`../README.md`](../README.md) for the shared convention. Notable
 ```bash
 python -m venv .venv
 source .venv/Scripts/activate   # Windows Git Bash; use .venv\Scripts\activate on cmd/PowerShell
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # full local/eval deps; requirements.txt alone is the
+                                       # lean runtime set actually installed in the container
 cp .env.example .env            # add your LLM API key
+
+python data/scripts/generate_corpus.py     # writes data/raw/corpus/, corpus_index.jsonl
+python data/scripts/generate_questions.py  # writes data/raw/questions.jsonl
+python -m src.build_index                  # embeds corpus into chroma_db/ (local, gitignored)
+python -m src.try_retrieval                # retrieval-only smoke test, no API key needed
+
+uvicorn api.main:app --reload              # requires ANTHROPIC_API_KEY in .env
+```
+
+### Docker
+
+The image bakes in corpus generation + index build at build time (deterministic/seeded), so
+the container is self-contained — no volumes or runtime generation step needed. Build context
+must be the repo root, not `docker/`:
+
+```bash
+docker build -f docker/Dockerfile -t guideline-conflict-rag .
+docker run -p 8000:8000 --env-file .env guideline-conflict-rag
 ```
 
 ## Roadmap
@@ -77,24 +96,7 @@ no LLM needed — see case_study.md for numbers). RAGAS harness (`src/eval/ragas
 written but untested. Generation (LLM answer step) is implemented but also untested — both
 need `ANTHROPIC_API_KEY`, which no environment has had access to yet.
 
-Verified: `python -m src.try_retrieval` confirms retrieval behaves as designed — factual
-questions hit the exact expected doc; superseded questions rank the current doc first but the
-stale version is nearly tied right behind it (as expected — dense retrieval alone can't tell
-current from superseded, which is why the generation prompt has to use the `superseded_by`
-metadata); unanswerable questions have no close match; conflict questions retrieve multiple
-different investors for the same query.
-
-Setup:
-```bash
-python -m venv .venv
-.venv/Scripts/activate  # or .venv\Scripts\activate on Windows cmd/PowerShell
-pip install -r requirements.txt
-
-python data/scripts/generate_corpus.py     # writes data/raw/corpus/, corpus_index.jsonl
-python data/scripts/generate_questions.py  # writes data/raw/questions.jsonl
-python -m src.build_index                  # embeds corpus into chroma_db/ (local, gitignored)
-python -m src.try_retrieval                # retrieval-only smoke test, no API key needed
-
-# requires ANTHROPIC_API_KEY in .env:
-uvicorn api.main:app --reload
-```
+Verified: `python -m src.try_retrieval` and `python -m src.eval.retrieval_eval` confirm
+retrieval behaves as designed (see case_study.md for the full numbers) — most notably, dense
+retrieval alone gets the current-vs-stale doc right only 11% of the time (worse than chance),
+and reranking is what actually fixes it (77.8%). 9 unit tests pass (`pytest tests/`).
