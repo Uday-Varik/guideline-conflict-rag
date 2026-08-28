@@ -1,17 +1,23 @@
-"""End-to-end query pipeline: dense retrieval, then LLM generation."""
+"""End-to-end query pipeline: hybrid retrieval, then LLM generation.
+
+Uses HybridRetriever (BM25 + dense + rerank) rather than the Week 1
+dense-only baseline — src/eval/retrieval_eval.py showed hybrid+rerank beats
+dense-only on the conflict category (0.592 vs 0.506 coverage@5), which is
+the capability this project is meant to demonstrate.
+"""
 
 from __future__ import annotations
 
 from src.generate import answer_question
-from src.retrieval.dense import DenseRetriever
+from src.retrieval.hybrid import HybridRetriever
 
-_retriever: DenseRetriever | None = None
+_retriever: HybridRetriever | None = None
 
 
-def get_retriever() -> DenseRetriever:
+def get_retriever() -> HybridRetriever:
     global _retriever
     if _retriever is None:
-        _retriever = DenseRetriever()
+        _retriever = HybridRetriever()
     return _retriever
 
 

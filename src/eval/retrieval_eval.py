@@ -47,6 +47,17 @@ def _score(category: str, expected: set[str], got: list[str]) -> float:
     return 1.0 if expected & set(got) else 0.0
 
 
+def _rank1_correct(expected: set[str], got: list[str]) -> float:
+    """Stricter than hit@k: does the #1 ranked hit land on an expected doc?
+    For 'superseded' questions this is the metric that actually matters —
+    hit@5 is saturated (both the current and stale doc fit in top-5
+    regardless of method), but rank-1 tests whether retrieval actually
+    prefers the current version over the near-identical stale one."""
+    if not got:
+        return 0.0
+    return 1.0 if got[0] in expected else 0.0
+
+
 def evaluate() -> None:
     with QUESTIONS_PATH.open(encoding="utf-8") as f:
         questions = [json.loads(line) for line in f]
@@ -61,6 +72,7 @@ def evaluate() -> None:
         "superseded": {"dense": [], "hybrid": [], "hybrid_rerank": []},
         "conflict": {"dense": [], "hybrid": [], "hybrid_rerank": []},
     }
+    rank1_results: dict[str, list[float]] = {"dense": [], "hybrid": [], "hybrid_rerank": []}
     unanswerable_top_distances: list[float] = []
 
     for q in questions:
@@ -81,9 +93,18 @@ def evaluate() -> None:
         fused = reciprocal_rank_fusion([dense_hits, bm25_hits], top_k=CANDIDATE_K)
         reranked = reranker.rerank(question_text, fused, top_k=TOP_K)
 
-        results[category]["dense"].append(_score(category, expected, _doc_ids(dense_hits[:TOP_K])))
-        results[category]["hybrid"].append(_score(category, expected, _doc_ids(fused[:TOP_K])))
-        results[category]["hybrid_rerank"].append(_score(category, expected, _doc_ids(reranked)))
+        dense_ids = _doc_ids(dense_hits[:TOP_K])
+        hybrid_ids = _doc_ids(fused[:TOP_K])
+        rerank_ids = _doc_ids(reranked)
+
+        results[category]["dense"].append(_score(category, expected, dense_ids))
+        results[category]["hybrid"].append(_score(category, expected, hybrid_ids))
+        results[category]["hybrid_rerank"].append(_score(category, expected, rerank_ids))
+
+        if category == "superseded":
+            rank1_results["dense"].append(_rank1_correct(expected, dense_ids))
+            rank1_results["hybrid"].append(_rank1_correct(expected, hybrid_ids))
+            rank1_results["hybrid_rerank"].append(_rank1_correct(expected, rerank_ids))
 
     print(f"Retrieval ablation (top_{TOP_K}, candidate_k={CANDIDATE_K})\n")
     header = f"{'category':<12} {'n':>4} {'dense':>8} {'hybrid':>8} {'+rerank':>8}"
@@ -97,6 +118,16 @@ def evaluate() -> None:
         print(
             f"{category:<12} {n:>4} {avg['dense']:>8.3f} {avg['hybrid']:>8.3f} "
             f"{avg['hybrid_rerank']:>8.3f}"
+        )
+
+    n_rank1 = len(rank1_results["dense"])
+    if n_rank1:
+        avg_rank1 = {m: sum(v) / n_rank1 for m, v in rank1_results.items()}
+        print(
+            f"\nsuperseded rank-1 accuracy (does the #1 hit land on the CURRENT doc, not the "
+            f"stale one? n={n_rank1}):\n"
+            f"  dense={avg_rank1['dense']:.3f}  hybrid={avg_rank1['hybrid']:.3f}  "
+            f"+rerank={avg_rank1['hybrid_rerank']:.3f}"
         )
 
     if unanswerable_top_distances:
